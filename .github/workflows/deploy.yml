@@ -47,7 +47,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           # dothome 업로드 경로 (호스팅 종류에 따라 /html/ 또는 /www/). 반드시 슬래시로 끝나야 함
           server-dir: ${{ steps.ftpdir.outputs.dir }}
-          protocol: ftps
+          protocol: ftp
           port: 21
           exclude: |
             **/.git*
