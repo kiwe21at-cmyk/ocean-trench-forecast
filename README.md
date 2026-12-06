@@ -80,4 +80,6 @@ python3 -m http.server 8000                 # http://localhost:8000
 
 ## 라이선스·이용 조건
 
+코드는 [MIT License](LICENSE)입니다. 단, 예측 자료에는 아래 조건이 별도로 적용됩니다.
+
 예측 자료는 Open-Meteo 무료 API(CC BY 4.0, 비상업적 이용)를 사용하므로 광고·수익 목적의 서비스에는 사용할 수 없습니다.
