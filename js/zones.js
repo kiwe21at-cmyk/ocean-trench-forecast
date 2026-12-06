@@ -1,6 +1,10 @@
-// 기상청 해구별 위경도 정보 (대해구 0.5° 격자)
-// 전체 1330개 중 한반도 주변(30~43°N, 123~133°E) 432개만 사용 | 해구 번호 출처: apihub.kma.go.kr
-export const ZONES = [
+// 해구 목록 (국립수산과학원 해구도 체계, 대해구 0.5° 격자)
+// 전체 1330개 중 한반도 주변(30~43°N, 123~133°E) 432개만 사용 | 목록 출처: apihub.kma.go.kr
+// 원본 (lat, lon)은 해구의 '남서쪽 모서리'이다. 해구 범위 = [lat, lat+0.5] × [lon, lon+0.5]
+// (해양수산부 소해구도 marinezone_20221231.csv 폴리곤과 405/405개 대조하여 확인).
+// 앱에서는 아래 ZONES 의 lat/lon(= 셀 중심)을 사용한다.
+const CELL = 0.5;
+const SW_CORNERS = [
   {id:1,lat:42.5,lon:131.5},{id:2,lat:42,lon:130},{id:3,lat:42,lon:130.5},{id:4,lat:42,lon:131},{id:5,lat:42,lon:131.5},{id:6,lat:41.5,lon:129.5},{id:7,lat:41.5,lon:130},{id:8,lat:41.5,lon:130.5},
   {id:9,lat:41.5,lon:131},{id:10,lat:41.5,lon:131.5},{id:11,lat:41,lon:129.5},{id:12,lat:41,lon:130},{id:13,lat:41,lon:130.5},{id:14,lat:41,lon:131},{id:15,lat:41,lon:131.5},{id:16,lat:40.5,lon:129},
   {id:17,lat:40.5,lon:129.5},{id:18,lat:40.5,lon:130},{id:19,lat:40.5,lon:130.5},{id:20,lat:40.5,lon:131},{id:21,lat:40.5,lon:131.5},{id:22,lat:40,lon:128.5},{id:23,lat:40,lon:129},{id:24,lat:40,lon:129.5},
@@ -56,3 +60,12 @@ export const ZONES = [
   {id:7377,lat:32.5,lon:130},{id:7378,lat:32.5,lon:130.5},{id:7382,lat:32,lon:130},{id:7383,lat:32,lon:130.5},{id:7413,lat:33.5,lon:133},{id:7420,lat:33,lon:131.5},{id:7421,lat:33,lon:132.5},{id:7422,lat:33,lon:133},
   {id:7472,lat:31.5,lon:130},{id:7473,lat:31.5,lon:130.5},{id:7474,lat:31.5,lon:131},{id:8300,lat:43,lon:131},{id:8301,lat:43,lon:131.5},{id:8302,lat:43,lon:132},{id:8303,lat:42.5,lon:130.5},{id:8304,lat:42.5,lon:131}
 ];
+
+/** 해구 목록: lat/lon = 셀 중심, swLat/swLon = 해구 남서쪽 모서리 */
+export const ZONES = SW_CORNERS.map(z => ({
+  id: z.id,
+  lat: z.lat + CELL / 2,
+  lon: z.lon + CELL / 2,
+  swLat: z.lat,
+  swLon: z.lon
+}));

@@ -80,7 +80,7 @@ function buildPanel() {
     ${state.data.mock
       ? '<div class="info-item">현재 <b>모의 데이터</b>를 표시 중입니다 (data.json 없음)</div>'
       : '<div class="info-item">출처: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (Marine · Forecast API)</div><div class="info-item">라이선스: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 비상업적 이용</div>'}
-    <div class="info-item">영역: 한반도 주변 ${ZONES.length}개 격자 (기상청 해구 번호 체계, 0.5°) · 각 격자 중심 지점의 모델값</div>
+    <div class="info-item">영역: 한반도 주변 ${ZONES.length}개 격자 (국립수산과학원 해구 번호 체계, 0.5°) · 각 격자 중심 지점의 모델값</div>
     <div class="info-item">예측: ${STEP_HOURS}시간 간격 최대 ${FORECAST_HOURS}시간</div>
     <div class="info-item">갱신: 약 3시간마다 자동</div>
     <div class="info-note">※ Open-Meteo 모델 자료로, 기상청이 발표한 예보가 아닙니다. 연안은 값이 없을 수 있고 주의·위험 기준도 단순화한 값입니다. 항해·조업 판단은 기상청 공식 예보·특보를 확인하세요.</div>

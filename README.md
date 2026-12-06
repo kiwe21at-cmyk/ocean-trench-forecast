@@ -20,7 +20,7 @@
 | 유의파고 / 파향 / 파주기 / 수온 | Open-Meteo Marine | `wave_height` / `wave_direction` / `wave_period` / `sea_surface_temperature` |
 | 풍속 / 풍향 / 시정 | Open-Meteo Forecast | `wind_speed_10m` / `wind_direction_10m` / `visibility` |
 
-- 해구 번호와 좌표는 기상청 체계(`js/zones.js`)를 따르며, 각 격자 중심 지점의 모델값을 조회합니다.
+- 해구 번호는 국립수산과학원 해구도 체계를 따릅니다(`js/zones.js`, 좌표 목록은 기상청 API허브 제공 자료 기준). 해구 범위는 0.5° 격자(남서쪽 모서리 기준 `[lat, lat+0.5] × [lon, lon+0.5]`)이며, 각 해구 중심점에서 모델값을 조회합니다. 해양수산부 소해구도 폴리곤(2022-12-31)과 대조해 확인했습니다.
 - 연안 해구는 파랑 모델 특성상 값이 없을 수 있습니다.
 - 주의·위험 기준(`js/data.js`의 `THRESHOLDS`)은 단순화한 값이며 기상청 특보 기준이 아닙니다.
 - 출처: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, **비상업적 이용**). 지도: Esri World Ocean Base.

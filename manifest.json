@@ -1,7 +1,7 @@
 {
   "name": "해구별 예측정보",
   "short_name": "해구예측",
-  "description": "기상청 해구 격자 기준 해양기상 예측 시각화 (Open-Meteo 모델 자료, 공식 예보 아님)",
+  "description": "국립수산과학원 해구 격자 기준 해양기상 예측 시각화 (Open-Meteo 모델 자료, 공식 예보 아님)",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait-primary",
