@@ -1001,3 +1001,6 @@ html, body {
   font-size: 9px !important;
   padding: 1px 6px !important;
 }
+
+/* 출처 링크 */
+.leaflet-control-attribution a, .info-item a { color: var(--accent, #58a6ff) !important; text-decoration: none; }

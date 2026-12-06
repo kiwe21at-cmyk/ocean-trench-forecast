@@ -1,7 +1,7 @@
 /**
  * 기상청 해구(海區) 데이터 모듈
  * - 전체 대해구 1,331개 격자 (0.5° × 0.5°, zones.js 로드)
- * - 예측 요소: 유의파고, 풍속, 풍향, 파향, 최대파주기, 수온, 시정
+ * - 예측 요소: 유의파고, 풍속, 풍향, 파향, 파주기, 수온, 시정
  * - 모의 예측: 1시간 간격 12시간 (13 스텝) — 특정 해역 사용자를 위한 단기 예측
  */
 
@@ -35,7 +35,7 @@ export const FORECAST_ELEMENTS = [
   { key: 'ws', name: '풍속', unit: 'm/s', min: 0, max: 30, decimals: 1 },
   { key: 'wd', name: '풍향', unit: '°', min: 0, max: 360, decimals: 0, hidden: true },
   { key: 'wvdr', name: '파향', unit: '°', min: 0, max: 360, decimals: 0, hidden: true },
-  { key: 'wvprd_max', name: '최대파주기', unit: 's', min: 0, max: 20, decimals: 1 },
+  { key: 'wvprd_max', name: '파주기', unit: 's', min: 0, max: 20, decimals: 1 },
   { key: 'tw', name: '수온', unit: '℃', min: 0, max: 30, decimals: 1 },
   { key: 'vs', name: '시정', unit: 'm', min: 0, max: 20000, decimals: 0 }
 ];

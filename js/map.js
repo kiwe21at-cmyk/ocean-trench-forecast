@@ -57,7 +57,7 @@ export function initMap(containerId, zones) {
   // 무료 공개 해양/해안선 지도 (Esri World Ocean Base, API 키 불필요 · 출처 표기 필수)
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 10, maxNativeZoom: 10,
-    attribution: '&copy; Esri, GEBCO, NOAA, HERE, Geonames'
+    attribution: '예측 &copy; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) · 지도 &copy; Esri, GEBCO, NOAA, HERE, Geonames'
   }).addTo(map);
   map.attributionControl.setPrefix(false);
 
