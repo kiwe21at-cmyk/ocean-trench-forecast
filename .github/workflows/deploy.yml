@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy to dothome (FTP)
 
 on:
   push:
@@ -10,18 +10,13 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
+  group: "deploy"
   cancel-in-progress: false
 
 jobs:
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -35,14 +30,19 @@ jobs:
       - name: Fetch forecast data (Open-Meteo)
         run: node scripts/fetch-forecast.mjs data.json
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Deploy via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          path: '.'
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          # dothome 업로드 경로 (호스팅 종류에 따라 /html/ 또는 /www/). 반드시 슬래시로 끝나야 함
+          server-dir: ${{ secrets.FTP_DIR || '/html/' }}
+          protocol: ftp
+          port: 21
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            scripts/**
+            .gitignore
