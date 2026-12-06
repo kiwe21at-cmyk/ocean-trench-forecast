@@ -30,6 +30,15 @@ jobs:
       - name: Fetch forecast data (Open-Meteo)
         run: node scripts/fetch-forecast.mjs data.json
 
+      - name: Normalize FTP dir (끝에 / 보장)
+        id: ftpdir
+        env:
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          d="${FTP_DIR:-/html/}"
+          case "$d" in */) ;; *) d="$d/" ;; esac
+          echo "dir=$d" >> "$GITHUB_OUTPUT"
+
       - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -37,7 +46,7 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           # dothome 업로드 경로 (호스팅 종류에 따라 /html/ 또는 /www/). 반드시 슬래시로 끝나야 함
-          server-dir: ${{ secrets.FTP_DIR || '/html/' }}
+          server-dir: ${{ steps.ftpdir.outputs.dir }}
           protocol: ftp
           port: 21
           exclude: |
