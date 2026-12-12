@@ -8,6 +8,7 @@
 ## 기능
 
 - 요소별 지도 표출: 유의파고, 풍속, 파주기, 수온, 시정
+- 지도 표출 기준 선택: 해구 내 5개 지점의 최솟값, 25%, 중앙값, 평균값, 75%, 최댓값
 - 풍향·파향 화살표 (풍속·유의파고에 결합)
 - 시간 다이얼로 현재부터 12시간까지 1시간 간격 이동 및 자동 재생
 - 해구 탭 시 상세 시트, 주의·위험 구간 색 표시
@@ -20,7 +21,7 @@
 | 유의파고 / 파향 / 파주기 / 수온 | Open-Meteo Marine | `wave_height` / `wave_direction` / `wave_period` / `sea_surface_temperature` |
 | 풍속 / 풍향 / 시정 | Open-Meteo Forecast | `wind_speed_10m` / `wind_direction_10m` / `visibility` |
 
-- 해구 번호는 국립수산과학원 해구도 체계를 따릅니다(`js/zones.js`, 좌표 목록은 기상청 API허브 제공 자료 기준). 해구 범위는 0.5° 격자(남서쪽 모서리 기준 `[lat, lat+0.5] × [lon, lon+0.5]`)이며, 각 해구 중심점에서 모델값을 조회합니다. 해양수산부 소해구도 폴리곤(2022-12-31)과 대조해 확인했습니다.
+- 해구 번호는 국립수산과학원 해구도 체계를 따릅니다(`js/zones.js`, 좌표 목록은 기상청 API허브 제공 자료 기준). 해구 범위는 0.5° 격자(남서쪽 모서리 기준 `[lat, lat+0.5] × [lon, lon+0.5]`)이며, 해구당 5개 지점(중심 + 4분면 중심)에서 모델값을 조회합니다. 해양수산부 소해구도 폴리곤(2022-12-31)과 대조해 확인했습니다.
 - 연안 해구는 파랑 모델 특성상 값이 없을 수 있습니다.
 - 주의·위험 기준(`js/data.js`의 `THRESHOLDS`)은 단순화한 값이며 기상청 특보 기준이 아닙니다.
 - 출처: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, **비상업적 이용**). 지도: Esri World Ocean Base.
@@ -54,9 +55,9 @@ python3 -m http.server 8000                 # http://localhost:8000
 
 ## 배포 (dothome FTP)
 
-`main`에 푸시하거나 3시간마다(cron `10 */3 * * *`) GitHub Actions가 다음을 수행합니다.
+`main`에 푸시하거나 하루 2회(cron `10 6,18 * * *`, 생산시간 00·12 UTC 의 6시간 뒤) GitHub Actions가 다음을 수행합니다.
 
-1. `node scripts/fetch-forecast.mjs data.json` 으로 최신 예측 생성
+1. `node scripts/fetch-forecast.mjs data.json` 으로 생산시간부터 48시간 예측 생성 (약 10분, 같은 생산시간은 캐시 재사용)
    (유효 데이터가 부족하면 실패 처리되어 이전 배포가 유지됩니다)
 2. FTP로 dothome에 업로드 (`.github/`, `scripts/`, `.git*` 제외)
 

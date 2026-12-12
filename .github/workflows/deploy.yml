@@ -5,8 +5,8 @@ on:
     branches: [ main ]
   workflow_dispatch:
   schedule:
-    # 3시간마다 최신 예측을 받아 재배포 (Open-Meteo 무료 한도: 1회 약 870호출 × 하루 8회)
-    - cron: '10 */3 * * *'
+    # 생산시간 00·12 UTC 의 6시간 뒤에 수집·배포 (Open-Meteo 무료 한도 하루 10,000: 1회 약 4,320호출 × 2회)
+    - cron: '10 6,18 * * *'
 
 permissions:
   contents: read
@@ -27,8 +27,30 @@ jobs:
         with:
           node-version: '20'
 
+      # 같은 생산시간의 자료는 한 번만 수집한다 (push 재배포가 호출 한도를 쓰지 않도록 캐시)
+      - name: Resolve forecast cycle (00/12 UTC)
+        id: cycle
+        run: echo "base=$(node scripts/fetch-forecast.mjs --print-cycle)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore forecast data
+        id: forecast
+        uses: actions/cache/restore@v4
+        with:
+          path: data.json
+          key: forecast-${{ steps.cycle.outputs.base }}-${{ hashFiles('scripts/fetch-forecast.mjs', 'js/zones.js') }}
+
       - name: Fetch forecast data (Open-Meteo)
+        if: steps.forecast.outputs.cache-hit != 'true'
+        env:
+          BASE_TIME: ${{ steps.cycle.outputs.base }}
         run: node scripts/fetch-forecast.mjs data.json
+
+      - name: Save forecast data
+        if: steps.forecast.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data.json
+          key: ${{ steps.forecast.outputs.cache-primary-key }}
 
       - name: Normalize FTP dir (끝에 / 보장)
         id: ftpdir

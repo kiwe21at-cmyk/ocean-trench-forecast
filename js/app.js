@@ -2,13 +2,13 @@
  * 앱 메인 모듈 - SPA 컨트롤러
  * 전체 1,331개 해구 격자 + 우측 패널 + 하단 플레이바
  */
-import { ZONES, FORECAST_ELEMENTS, SELECTABLE_ELEMENTS, DIRECTION_OF, FORECAST_HOURS, STEP_HOURS, THRESHOLDS, riskLevel, computeStat, circularMean, compassName, loadForecastData } from './data.js';
+import { ZONES, FORECAST_ELEMENTS, SELECTABLE_ELEMENTS, STAT_CRITERIA, DIRECTION_OF, FORECAST_HOURS, STEP_HOURS, THRESHOLDS, riskLevel, computeStat, circularMean, compassName, loadForecastData } from './data.js';
 import { initMap, updateGrid, createLegend, setZoneClickHandler, setHighlight, setPeakMode, focusZones, revealZone } from './map.js';
 
 const state = {
   data: null, currentStep: 0, currentElement: 'wh_sig',
-  currentStat: 'mean', // 해구당 값이 하나(Open-Meteo)이므로 통계 기준 선택은 없음
-   peak: false, selectedZone: null, favs: loadFavs(), isPlaying: false, playInterval: null,
+  currentStat: 'mean', // 지도 표출 기준 (해구 내 지점들의 대표값, STAT_CRITERIA)
+  peak: false, selectedZone: null, favs: loadFavs(), isPlaying: false, playInterval: null,
   playSpeed: 1000, panelOpen: false
 };
 
@@ -28,9 +28,9 @@ export async function initApp() {
 /* ═══ 헤더 ═══ */
 function headerSub(ts) {
   if (state.data.mock) return `⚠ 모의 데이터 (실제 예보 아님) | 해구 ${ZONES.length}개`;
-  const g = new Date((state.data.generatedAt + 9 * 3600) * 1000);
-  const hhmm = `${String(g.getUTCHours()).padStart(2, '0')}:${String(g.getUTCMinutes()).padStart(2, '0')}`;
-  return `기준: ${ts.kstLabel} (KST) | 해구 ${ZONES.length}개 | 갱신 ${hhmm}`;
+  const b = new Date(state.data.baseTime * 1000);
+  const base = `${b.getUTCMonth() + 1}/${b.getUTCDate()} ${String(b.getUTCHours()).padStart(2, '0')}UTC`;
+  return `기준: ${ts.kstLabel} (KST) | 해구 ${ZONES.length}개 | 생산 ${base}`;
 }
 
 function buildHeader() {
@@ -80,9 +80,9 @@ function buildPanel() {
     ${state.data.mock
       ? '<div class="info-item">현재 <b>모의 데이터</b>를 표시 중입니다 (data.json 없음)</div>'
       : '<div class="info-item">출처: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (Marine · Forecast API)</div><div class="info-item">라이선스: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 비상업적 이용</div>'}
-    <div class="info-item">영역: 한반도 주변 ${ZONES.length}개 격자 (국립수산과학원 해구 번호 체계, 0.5°) · 각 격자 중심 지점의 모델값</div>
+    <div class="info-item">영역: 한반도 주변 ${ZONES.length}개 격자 (국립수산과학원 해구 번호 체계, 0.5°) · 격자당 5개 지점(중심 + 4분면)의 모델값</div>
     <div class="info-item">예측: ${STEP_HOURS}시간 간격 최대 ${FORECAST_HOURS}시간</div>
-    <div class="info-item">갱신: 약 3시간마다 자동</div>
+    <div class="info-item">갱신: 하루 2회 (생산시간 00·12 UTC)</div>
     <div class="info-note">※ Open-Meteo 모델 자료로, 기상청이 발표한 예보가 아닙니다. 연안은 값이 없을 수 있고 주의·위험 기준도 단순화한 값입니다. 항해·조업 판단은 기상청 공식 예보·특보를 확인하세요.</div>
   </div>`;
 
@@ -209,19 +209,33 @@ function buildLegend() {
     <div class="legend-labels">${lg.stops.map((s,i) => `<span style="left:${(i/(lg.stops.length-1))*100}%">${s.label}</span>`).join('')}</div>`;
 }
 
-/* ═══ 표출 방식 전환 (지도 위 상단 플로팅): 현재 시각 값 ↔ 예측 기간 내 최악값 ═══ */
+/* ═══ 표출 기준 칩 줄 (지도 위 상단 플로팅, 전체 해구 동시 적용) + 기간 내 최악 전환 ═══ */
 function buildStatScroll() {
   const wrap = document.getElementById('stat-scroll');
-  wrap.innerHTML = `<div class="stat-chips" role="tablist" aria-label="표출 방식">
-    <button class="stat-chip active" role="tab" data-peak="0" aria-selected="true">현재 시각</button>
-    <button class="stat-chip" role="tab" data-peak="1" aria-selected="false">${FORECAST_HOURS}시간 내 최악</button>
-  </div>`;
-  const btns = wrap.querySelectorAll('.stat-chip');
-  btns.forEach(b => b.addEventListener('click', () => {
-    state.peak = b.dataset.peak === '1';
-    btns.forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', on); });
+  wrap.innerHTML = `<div class="stat-chips" role="toolbar" aria-label="표출 기준">${
+    STAT_CRITERIA.map(s => `<button class="stat-chip" data-key="${s.key}">${s.name}</button>`).join('')
+  }<span class="stat-chip-sep"></span><button class="stat-chip stat-chip-peak" id="peak-toggle" aria-pressed="false">${FORECAST_HOURS}h 최악</button></div>`;
+
+  const peakBtn = document.getElementById('peak-toggle');
+  peakBtn.addEventListener('click', () => {
+    state.peak = !state.peak;
+    peakBtn.classList.toggle('active', state.peak);
+    peakBtn.setAttribute('aria-pressed', state.peak);
     updateDisplay();
-  }));
+  });
+
+  const chips = wrap.querySelectorAll('.stat-chip[data-key]');
+  const applyStat = key => {
+    state.currentStat = key;
+    chips.forEach(c => {
+      const on = c.dataset.key === key;
+      c.classList.toggle('active', on);
+      c.setAttribute('aria-pressed', on);
+    });
+    updateDisplay();
+  };
+  chips.forEach(c => c.addEventListener('click', () => applyStat(c.dataset.key)));
+  applyStat(state.currentStat);
 
   /* ── 요소 선택기 (windy.com 스타일) ── */
   const elemCompact = document.getElementById('elem-picker-compact');
@@ -386,7 +400,7 @@ function renderSheet() {
     </div>
     <div class="zs-cols"><span></span><span>${FORECAST_HOURS}시간 추이</span><span>현재</span><span>최악</span></div>
     <div class="zs-body">${rows}</div>
-    <div class="zs-foot">점은 현재 시각 · 색: 주의(노랑)/위험(빨강) · ${state.data.mock ? '모의 데이터' : 'Open-Meteo'} · 참고용(공식 예보 아님)</div>`;
+    <div class="zs-foot">점은 현재 시각 · 표출 기준: ${STAT_CRITERIA.find(s => s.key === stat).name} · 색: 주의(노랑)/위험(빨강) · ${state.data.mock ? '모의 데이터' : 'Open-Meteo'} · 참고용(공식 예보 아님)</div>`;
   document.getElementById('zs-close').addEventListener('click', closeZone);
   document.getElementById('zs-fav').addEventListener('click', () => toggleFav(id));
 }

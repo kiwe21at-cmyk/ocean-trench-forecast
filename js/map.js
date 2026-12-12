@@ -2,7 +2,7 @@
  * 지도 모듈 – 전체 1,331개 해구 격자 시각화
  * Canvas 렌더러 (대량 폴리곤 성능 최적화)
  */
-import { FORECAST_ELEMENTS, GRID, computeStat, circularMean, compassName, DIRECTION_OF, THRESHOLDS } from './data.js';
+import { FORECAST_ELEMENTS, STAT_CRITERIA, GRID, computeStat, circularMean, compassName, DIRECTION_OF, THRESHOLDS } from './data.js';
 
 let map = null;
 let gridGroup = null;
@@ -113,6 +113,7 @@ export function updateGrid(zoneValues, stepIndex, elemKey, statKey = 'mean') {
   // 화살표 레이어는 방향 요소가 바뀔 때만 추가/제거 (스텝 이동 시 DOM 재생성 방지)
   if (!dirDef) arrowGroup.clearLayers();
   else if (arrowGroup.getLayers().length === 0) ids.forEach(id => arrowLayers[id] && arrowGroup.addLayer(arrowLayers[id]));
+  const statName = STAT_CRITERIA.find(s => s.key === statKey).name;
   const worstLow = THRESHOLDS[elemKey] && THRESHOLDS[elemKey].dir === 'down';
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
@@ -153,7 +154,7 @@ export function updateGrid(zoneValues, stepIndex, elemKey, statKey = 'mean') {
       } else if (inner) inner.style.display = 'none';
     }
     if (rect.getTooltip()) rect.setTooltipContent(
-      `<b>해구 ${id}${isFav ? ' ★' : ''}</b><br>${elem.name}${peakMode ? '(기간 내 최악)' : ''}: ${disp}${dirLine}<br><span style="color:#8b949e">${rect._zlat}°N ${rect._zlon}°E</span>`
+      `<b>해구 ${id}${isFav ? ' ★' : ''}</b><br>${elem.name} ${statName}${peakMode ? '(기간 내 최악)' : ''}: ${disp}${dirLine}<br><span style="color:#8b949e">${rect._zlat}°N ${rect._zlon}°E</span>`
     );
   }
 }

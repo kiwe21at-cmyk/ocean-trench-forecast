@@ -764,6 +764,8 @@ html, body {
   background: var(--accent-dim);
   color: #fff;
 }
+.stat-chip-sep { flex-shrink: 0; width: 1px; margin: 6px 2px; background: var(--border-light); }
+.stat-chip-peak.active { background: #b62324; }
 
 /* ═══════════════════════════════════════════
    예측 요소 선택기 (windy.com 스타일)

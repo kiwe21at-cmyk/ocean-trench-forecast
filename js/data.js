@@ -59,7 +59,7 @@ export function circularMean(samples) {
 const COMPASS = ['북','북북동','북동','동북동','동','동남동','남동','남남동','남','남남서','남서','서남서','서','서북서','북서','북북서'];
 export function compassName(deg) { return COMPASS[Math.round(deg / 22.5) % 16]; }
 
-// 세로 스크롤바 순서: 아래(최솟값) → 위(최댓값)
+// 지도 표출 기준 칩 순서 (최솟값 → 최댓값)
 export const STAT_CRITERIA = [
   { key: 'min', name: '최솟값', label: 'MIN' },
   { key: 'p25', name: '25%', label: 'P25' },
@@ -69,8 +69,8 @@ export const STAT_CRITERIA = [
   { key: 'max', name: '최댓값', label: 'MAX' }
 ];
 
-// 해구 1개당 예측 지점(앙상블 멤버) 수 — 고해상도 예측이 격자 하나에 여러 지점을 포함하는 상황을 모의
-export const ENSEMBLE_SIZE = 6;
+// 해구 1개당 예측 지점 수 (scripts/fetch-forecast.mjs 의 OFFSETS 개수와 같음)
+export const POINTS_PER_ZONE = 5;
 
 function percentile(sorted, p) {
   const i = (p / 100) * (sorted.length - 1);
@@ -132,7 +132,7 @@ export function generateForecastData(baseUtc = '00') {
       const lf = (z.lat - 25) / 20;
       const n = rng() * 0.3 - 0.15;
 
-      // 해구 중심값(기존 로직) — 앙상블 멤버들의 중심
+      // 해구 중심값 — 지점별 값의 중심
       const center = {
         wh_sig: Math.max(0, (0.5 + lf * 1.5 + se * 3 + n * 1.5)),
         ws: Math.max(0, (3 + lf * 8 + se * 12 + n * 4)),
@@ -143,13 +143,13 @@ export function generateForecastData(baseUtc = '00') {
         vs: Math.max(500, 15000 - (3 + lf * 8 + se * 12) * 400)
       };
 
-      // 해구 1개 안의 고해상도 예측 지점(앙상블) ENSEMBLE_SIZE개를 중심값 주변 편차로 생성
+      // 해구 1개 안의 예측 지점 POINTS_PER_ZONE개를 중심값 주변 편차로 생성
       const zd = {};
       for (const key of Object.keys(center)) {
         const isAngle = key === 'wd' || key === 'wvdr';
         const spread = isAngle ? 15 : Math.abs(center[key]) * 0.12 + 0.3;
         const samples = [];
-        for (let k = 0; k < ENSEMBLE_SIZE; k++) {
+        for (let k = 0; k < POINTS_PER_ZONE; k++) {
           const jitter = (rng() - 0.5) * 2 * spread;
           let v = center[key] + jitter;
           if (isAngle) v = ((v % 360) + 360) % 360;
@@ -188,7 +188,7 @@ export function buildGlobalStats(zoneValues, zones) {
 /* ─── 실데이터(data.json, Open-Meteo) → 앱 데이터 구조 ─── */
 export function buildDataFromForecast(json) {
   const nowSec = Date.now() / 1000;
-  // 현재 시각 이하의 마지막 정시부터 표출 (데이터가 최대 3시간 묵었을 수 있음)
+  // 현재 시각 이하의 마지막 정시부터 표출 (데이터는 생산시간 00·12 UTC 부터 시작)
   let start = 0;
   json.times.forEach((t, i) => { if (t <= nowSec) start = i; });
   const count = Math.min(FORECAST_HOURS / STEP_HOURS + 1, json.times.length - start);
@@ -209,8 +209,8 @@ export function buildDataFromForecast(json) {
       const rec = json.zones[z.id] || {};
       const zd = {};
       for (const e of FORECAST_ELEMENTS) {
-        const v = rec[e.key] ? rec[e.key][start + i] : null;
-        zd[e.key] = v == null ? [] : [v];     // 값 없음 = 빈 배열
+        // rec[key][지점][시각] → 해당 시각의 지점별 값 (값 없는 지점은 제외, 모두 없으면 빈 배열)
+        zd[e.key] = (rec[e.key] || []).map(pt => pt[start + i]).filter(v => v != null);
       }
       sd[z.id] = zd;
     }
@@ -219,7 +219,7 @@ export function buildDataFromForecast(json) {
 
   return {
     timeSteps, zoneValues, globalStats: buildGlobalStats(zoneValues, ZONES), zones: ZONES,
-    mock: false, generatedAt: json.generatedAt, source: json.source
+    mock: false, generatedAt: json.generatedAt, baseTime: json.baseTime, source: json.source
   };
 }
 
